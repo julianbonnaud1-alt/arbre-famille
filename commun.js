@@ -81,5 +81,5 @@ window.Site = (() => {
     catch (e) { console.error(e); $("#attente").textContent = "L'arbre ne s'ouvre pas. Vérifiez internet, puis rechargez la page."; return; }
     if (!ok) demander(essai, suite);
   }
-  return { ouvrir, sortir, refus, get fs() { return fs; } };
+  return { ouvrir, sortir, refus, get fs() { return fs; }, get uid() { return auth.currentUser?.uid || ""; } };
 })();

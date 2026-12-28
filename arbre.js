@@ -35,6 +35,8 @@
       const r = Site.fs.doc(chemin);
       return { get: () => r.get(), set: async d => {
         const s = await r.get(), l = Site.fs.batch();
+        // une personne ajoutée garde l'appareil qui l'a ajoutée : lui seul, ou la gestion, pourra la retirer
+        if (chemin.startsWith("enfants/")) { const par = s.exists ? s.data().par : Site.uid; if (par) d = { ...d, par }; }
         l.set(r, d);
         l.set(Site.fs.collection("historique").doc(), { chemin, qui: qui(chemin, d), avant: s.exists ? s.data() : null, apres: d, le: firebase.firestore.FieldValue.serverTimestamp() });
         try { await l.commit(); } catch (e) { throw Site.refus(e) ? { code: "not_granted" } : e; }
@@ -54,9 +56,11 @@
     const tete = await essai();
     if (!tete.exists) { document.querySelector("#attente").textContent = "L'arbre n'a pas encore été envoyé."; return; }
     version = tete.data().version;
+    const gere = Site.fs.collection("historique").limit(1).get({ source: "server" }).then(() => true, () => false); // lisible seulement avec le code de gestion
     const parts = await Promise.all([...Array(tete.data().parts).keys()].map(n => Site.fs.doc("paquet/" + version + "-" + n).get()));
     const flux = new Blob(parts.map(p => p.data().b.toUint8Array())).stream().pipeThrough(new DecompressionStream("gzip"));
     const app = JSON.parse(await new Response(flux).text());
+    window.DROITS = { gestion: await gere, uid: Site.uid };
     const page = new DOMParser().parseFromString(app.html, "text/html");
     page.querySelectorAll("script").forEach(s => s.remove());
     document.title = page.title;

@@ -40,7 +40,11 @@ service cloud.firestore {
     }
     match /enfants/{d} {
       allow read: if famille();
-      allow create, update: if famille() && d.matches('e[0-9]{7,12}') && request.resource.data.size() <= 20;
+      // par : l'appareil qui a fait l'ajout. Lui seul, ou la gestion, peut changer ou retirer cet ajout.
+      allow create: if famille() && d.matches('e[0-9]{7,12}') && request.resource.data.size() <= 20
+        && (gestion() || request.resource.data.get('par', '') == request.auth.uid);
+      allow update: if famille() && d.matches('e[0-9]{7,12}') && request.resource.data.size() <= 20
+        && (gestion() || (resource.data.get('par', '') == request.auth.uid && request.resource.data.get('par', '') == request.auth.uid));
       allow delete: if gestion();
     }
     match /photos/{d} {
