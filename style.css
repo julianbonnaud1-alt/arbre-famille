@@ -12,3 +12,6 @@ button.sec{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--l
 h2{font:400 25px/1.2 "Young Serif",Georgia,serif;margin:36px 0 8px}p{margin:0 0 12px}.mut{color:var(--mut)}
 #dire,#etat{min-height:1.5em;margin-top:12px;font-weight:700}
 ol.hist{list-style:none;padding:0;margin:0}ol.hist li{padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}ol.hist button{margin-top:8px}
+.ligne{display:grid;grid-template-columns:auto auto 1fr;gap:2px 12px;align-items:baseline}.ligne .date,.ligne .heure{white-space:nowrap;color:var(--mut);font-variant-numeric:tabular-nums}.ligne .quoi{grid-column:1/-1}.ligne button{grid-column:1/-1;justify-self:start}
+.chg{display:flex;flex-wrap:wrap;gap:0 10px}.chg .q{color:var(--mut)}.chg .v{font-weight:700}
+@media(min-width:900px){.ligne .date{width:100px}.large{max-width:1100px}.ligne{grid-template-columns:auto auto minmax(0,1fr) minmax(0,1.5fr) auto;align-items:center}.ligne .quoi,.ligne button{grid-column:auto}ol.hist .ligne button{margin:0;font-size:15px;min-height:38px;padding:6px 14px}}

@@ -26,7 +26,7 @@
   const voir = n => { if (n.nodeType !== 1) return; if (n.nodeName === "IMG") remplir(n); n.querySelectorAll?.("img").forEach(remplir); };
 
   // nom de la personne, pour l'historique
-  const qui = (chemin, d) => { let n = ""; try { n = P[+chemin.split("/")[1].slice(1)]?.n; } catch {} return String(n || [d.g, d.nn || d.n].filter(Boolean).join(" ")).slice(0, 120); };
+  const qui = (chemin, d) => { let n = ""; try { const i = chemin.split("/")[1].slice(1); n = [P[i].n || NOMP[i], P[i].g].filter(Boolean).join(" "); } catch {} return (n || [d.nn || (chemin.startsWith("enfants/") ? d.n : ""), d.g].filter(Boolean).join(" ")).slice(0, 120); };
 
   // chaque enregistrement garde l'ancienne valeur dans « historique »
   const base = {
