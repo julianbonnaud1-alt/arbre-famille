@@ -71,7 +71,7 @@
     document.body.replaceChildren(...[...page.body.childNodes].map(n => document.importNode(n, true)));
     const aide = document.createElement("p");
     aide.style.cssText = "max-width:70ch;margin-top:8px";
-    aide.textContent = "Vous pouvez ajouter les dates de naissance et de décès des personnes que vous connaissez, ainsi que leurs noms et prénoms. Pour les filles, mettez le nom de jeune fille, pas celui du mari.";
+    aide.textContent = "Vous pouvez ajouter les dates de naissance et de décès des personnes que vous connaissez, ainsi que leurs noms et prénoms, leurs enfants, leurs parents et leurs photos. Pour les filles, mettez le nom de jeune fille, pas celui du mari.";
     document.querySelector("#nb")?.closest("p").after(aide);
     app.scripts.forEach(t => { const s = document.createElement("script"); s.textContent = t; document.body.append(s); });
   }
