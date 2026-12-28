@@ -1,0 +1,49 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{base}/documents {
+    // config/acces contient deux textes : famille (code de la famille) et gestion (code de la personne qui gère le site). Personne ne peut le lire depuis le site.
+    function acces() { return get(/databases/$(base)/documents/config/acces).data; }
+    function bon(c) { return c is string && c.size() >= 12; }
+    function moi() { return get(/databases/$(base)/documents/membres/$(request.auth.uid)).data.code; }
+    function connu() { return request.auth != null && exists(/databases/$(base)/documents/membres/$(request.auth.uid)); }
+    function gestion() { return connu() && bon(moi()) && moi() == acces().gestion; }
+    function famille() { return connu() && bon(moi()) && (moi() == acces().famille || moi() == acces().gestion); }
+
+    match /membres/{uid} {
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['code']) && bon(request.resource.data.code)
+        && (request.resource.data.code == acces().famille || request.resource.data.code == acces().gestion);
+    }
+    match /paquet/{d} { allow read: if famille(); allow write: if gestion(); }
+    match /images/{d} { allow read: if famille(); allow write: if gestion(); }
+
+    match /dates/{d} {
+      allow read: if famille();
+      allow create, update: if famille() && d.matches('p[0-9]{1,12}')
+        && request.resource.data.keys().hasOnly(['g', 'nn', 'n', 'd', 'vivant', 'mort', 'le', 'avant']);
+      allow delete: if gestion();
+    }
+    match /enfants/{d} {
+      allow read: if famille();
+      allow create, update: if famille() && d.matches('e[0-9]{7,12}') && request.resource.data.size() <= 20;
+      allow delete: if gestion();
+    }
+    match /photos/{d} {
+      allow read: if famille();
+      allow create, update: if famille() && d.matches('p[0-9]{1,12}')
+        && request.resource.data.keys().hasOnly(['a', 'le', 'avant']);
+      allow delete: if gestion();
+    }
+    match /fichiers/{d} {
+      allow read: if famille();
+      allow create: if famille() && request.resource.data.keys().hasOnly(['b'])
+        && request.resource.data.b is bytes && request.resource.data.b.size() < 700000;
+      allow delete: if gestion();
+    }
+    match /historique/{d} {
+      allow read: if gestion();
+      allow create: if famille() && request.resource.data.le == request.time
+        && request.resource.data.keys().hasOnly(['chemin', 'qui', 'avant', 'apres', 'le']);
+    }
+  }
+}

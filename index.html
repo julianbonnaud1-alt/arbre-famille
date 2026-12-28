@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Arbre de famille</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&family=Young+Serif&display=swap">
+<link rel="stylesheet" href="style.css" data-entree>
+</head>
+<body>
+<div class="haut"><div class="bloc"><h1>Arbre de famille</h1></div></div>
+<div class="corps"><div class="bloc">
+<p id="attente" role="status">Ouverture de l'arbre…</p>
+<form id="entree" hidden>
+<label for="code">Code famille</label>
+<input id="code" autocomplete="off" autocapitalize="none" spellcheck="false">
+<button>Entrer</button>
+<p id="dire" role="status"></p>
+<p class="mut">Vous n'avez pas le code ? Demandez-le à la personne qui vous a envoyé le lien.</p>
+</form>
+</div></div>
+<script src="lib/firebase-app-compat.js"></script>
+<script src="lib/firebase-auth-compat.js"></script>
+<script src="lib/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="commun.js"></script>
+<script src="arbre.js"></script>
+</body>
+</html>
