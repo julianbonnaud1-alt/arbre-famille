@@ -9,8 +9,23 @@ service cloud.firestore {
     function gestion() { return connu() && bon(moi()) && moi() == acces().gestion; }
     function famille() { return connu() && bon(moi()) && (moi() == acces().famille || moi() == acces().gestion); }
 
+    // Chaque code tapé est d'abord compté ici : 3 essais, puis une heure d'attente.
+    match /essais/{uid} {
+      function essai() {
+        return request.auth != null && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['n', 'le', 'code'])
+          && request.resource.data.code is string && request.resource.data.code.size() <= 200
+          && request.resource.data.le == request.time;
+      }
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create: if essai() && request.resource.data.n == 1;
+      allow update: if essai() && (
+        (request.resource.data.n == 1 && request.time > resource.data.le + duration.value(1, 'h'))
+        || (request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 3));
+    }
     match /membres/{uid} {
       allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.code == get(/databases/$(base)/documents/essais/$(uid)).data.code
         && request.resource.data.keys().hasOnly(['code']) && bon(request.resource.data.code)
         && (request.resource.data.code == acces().famille || request.resource.data.code == acces().gestion);
     }
