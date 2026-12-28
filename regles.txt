@@ -39,12 +39,18 @@ service cloud.firestore {
       allow delete: if gestion();
     }
     match /enfants/{d} {
+      // separe : retire une personne et sa famille. Hors gestion, seulement une personne ajoutée par ce même appareil.
+      function separation(n) {
+        return !('separe' in n) || (n.separe is int && n.separe >= 1000000
+          && get(/databases/$(base)/documents/enfants/$('e' + string(n.separe))).data.get('par', '') == request.auth.uid);
+      }
       allow read: if famille();
       // par : l'appareil qui a fait l'ajout. Lui seul, ou la gestion, peut changer ou retirer cet ajout.
       allow create: if famille() && d.matches('e[0-9]{7,12}') && request.resource.data.size() <= 20
-        && (gestion() || request.resource.data.get('par', '') == request.auth.uid);
+        && (gestion() || (request.resource.data.get('par', '') == request.auth.uid && separation(request.resource.data)));
       allow update: if famille() && d.matches('e[0-9]{7,12}') && request.resource.data.size() <= 20
-        && (gestion() || (resource.data.get('par', '') == request.auth.uid && request.resource.data.get('par', '') == request.auth.uid));
+        && (gestion() || (resource.data.get('par', '') == request.auth.uid && request.resource.data.get('par', '') == request.auth.uid
+          && request.resource.data.get('separe', 0) == resource.data.get('separe', 0)));
       allow delete: if gestion();
     }
     match /photos/{d} {

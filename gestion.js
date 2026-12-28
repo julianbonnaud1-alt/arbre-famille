@@ -24,13 +24,13 @@
   }
 
   const COL = { dates: "Fiche", enfants: "Personne ajoutée", photos: "Photo" };
-  const resume = d => !d ? "rien" : Object.entries({ prénom: d.g, nom: d.nn || (d.conjoint || d.parentde || d.pere || d.mere ? d.n : ""), naissance: d.b || (d.vivant !== undefined ? d.n : ""), décès: d.d, retirée: d.retire && "oui", photo: d.a && "ajoutée" }).filter(x => x[1]).map(x => x.join(" : ")).join(", ") || "vide";
+  const resume = d => !d ? "rien" : d.separe ? (d.retire ? "annulé" : "séparation, retirée de l'arbre avec sa famille") : Object.entries({ prénom: d.g, nom: d.nn || (d.conjoint || d.parentde || d.pere || d.mere ? d.n : ""), naissance: d.b || (d.vivant !== undefined ? d.n : ""), décès: d.d, retirée: d.retire && "oui", photo: d.a && "ajoutée" }).filter(x => x[1]).map(x => x.join(" : ")).join(", ") || "vide";
   async function historique() {
     const s = await Site.fs.collection("historique").orderBy("le", "desc").limit(60).get();
     $("#hist").replaceChildren(...s.docs.map(x => {
       const h = x.data(), li = document.createElement("li"), t = document.createElement("div"), b = document.createElement("button");
       const [c, k] = h.chemin.split("/");
-      t.textContent = `${h.le?.toDate().toLocaleString("fr-FR") || ""}. ${COL[c] || c} : ${h.qui || "n° " + k.slice(1)}. Avant : ${resume(h.avant)}. Après : ${resume(h.apres)}.`;
+      t.textContent = `${h.le?.toDate().toLocaleString("fr-FR") || ""}. ${h.apres?.separe || h.avant?.separe ? "Séparation" : COL[c] || c} : ${h.qui || "n° " + k.slice(1)}. Avant : ${resume(h.avant)}. Après : ${resume(h.apres)}.`;
       b.className = "sec"; b.textContent = "Remettre comme avant";
       b.onclick = async () => {
         b.disabled = true;
