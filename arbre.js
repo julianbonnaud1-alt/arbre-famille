@@ -57,6 +57,9 @@
     if (!tete.exists) { document.querySelector("#attente").textContent = "L'arbre n'a pas encore été envoyé."; return; }
     version = tete.data().version;
     const gere = Site.fs.collection("historique").limit(1).get({ source: "server" }).then(() => true, () => false); // lisible seulement avec le code de gestion
+    // qui est là ; sans les règles qui vont avec, la question n'est pas posée
+    const moi = Site.fs.doc("moi/" + Site.uid), lui = await moi.get({ source: "server" }).then(s => ({ p: s.exists ? s.data() : null }), () => null);
+    if (lui) window.MOI = { ...lui, garder: async o => { await moi.set(o); window.MOI.p = o; } };
     const parts = await Promise.all([...Array(tete.data().parts).keys()].map(n => Site.fs.doc("paquet/" + version + "-" + n).get()));
     const flux = new Blob(parts.map(p => p.data().b.toUint8Array())).stream().pipeThrough(new DecompressionStream("gzip"));
     const app = JSON.parse(await new Response(flux).text());

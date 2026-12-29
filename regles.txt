@@ -9,6 +9,24 @@ service cloud.firestore {
     function gestion() { return connu() && bon(moi()) && moi() == acces().gestion; }
     function famille() { return connu() && bon(moi()) && (moi() == acces().famille || moi() == acces().gestion); }
 
+    // moi/{appareil} : la personne qui dit être devant l'écran. fiche : son numéro dans l'arbre, comme "p12", ou "".
+    // verrous/{fiche} : v vrai = fiche verrouillée ; seule cette personne, ou la gestion, peut alors la modifier.
+    function saFiche(d) { return exists(/databases/$(base)/documents/moi/$(request.auth.uid)) && get(/databases/$(base)/documents/moi/$(request.auth.uid)).data.fiche == d; }
+    function libre(d) { return !exists(/databases/$(base)/documents/verrous/$(d)) || !get(/databases/$(base)/documents/verrous/$(d)).data.v || saFiche(d) || gestion(); }
+    function libreN(n) { return n == 0 || libre('p' + string(n)); }
+    match /moi/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if famille() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['prenom', 'nom', 'fiche'])
+        && request.resource.data.prenom is string && request.resource.data.prenom.size() <= 60 && request.resource.data.nom is string && request.resource.data.nom.size() <= 60
+        && request.resource.data.fiche is string && request.resource.data.fiche.matches('(p[0-9]{1,12})?');
+    }
+    match /verrous/{d} {
+      allow read: if famille();
+      allow create, update: if famille() && d.matches('p[0-9]{1,12}') && (gestion() || saFiche(d))
+        && request.resource.data.keys().hasOnly(['v', 'le']) && request.resource.data.v is bool;
+      allow delete: if gestion();
+    }
+
     // Chaque code tapé est d'abord compté ici : 3 essais, puis une heure d'attente.
     match /essais/{uid} {
       function essai() {
@@ -35,7 +53,7 @@ service cloud.firestore {
     match /dates/{d} {
       allow read: if famille();
       allow create, update: if famille() && d.matches('p[0-9]{1,12}')
-        && request.resource.data.keys().hasOnly(['g', 'nn', 'n', 'd', 'vivant', 'mort', 'le', 'avant']);
+        && libre(d) && request.resource.data.keys().hasOnly(['g', 'nn', 'n', 'd', 'vivant', 'mort', 'le', 'avant']);
       allow delete: if gestion();
     }
     match /enfants/{d} {
@@ -44,19 +62,22 @@ service cloud.firestore {
         return !('separe' in n) || (n.separe is int && n.separe >= 1000000
           && get(/databases/$(base)/documents/enfants/$('e' + string(n.separe))).data.get('par', '') == request.auth.uid);
       }
+      // on n'ajoute ni conjoint ni parents à une fiche verrouillée, et on ne la retire pas
+      function pasFermee(n) { return libreN(n.get('conjoint', 0)) && libreN(n.get('parentde', 0)) && libreN(n.get('separe', 0)); }
       allow read: if famille();
       // par : l'appareil qui a fait l'ajout. Lui seul, ou la gestion, peut changer ou retirer cet ajout.
       allow create: if famille() && d.matches('e[0-9]{7,12}') && request.resource.data.size() <= 20
-        && (gestion() || (request.resource.data.get('par', '') == request.auth.uid && separation(request.resource.data)));
+        && (gestion() || (request.resource.data.get('par', '') == request.auth.uid && separation(request.resource.data) && pasFermee(request.resource.data)));
       allow update: if famille() && d.matches('e[0-9]{7,12}') && request.resource.data.size() <= 20
         && (gestion() || (resource.data.get('par', '') == request.auth.uid && request.resource.data.get('par', '') == request.auth.uid
-          && request.resource.data.get('separe', 0) == resource.data.get('separe', 0)));
+          && request.resource.data.get('separe', 0) == resource.data.get('separe', 0)
+          && libre(d.replace('^e', 'p')) && libreN(resource.data.get('remplace', 0))));
       allow delete: if gestion();
     }
     match /photos/{d} {
       allow read: if famille();
       allow create, update: if famille() && d.matches('p[0-9]{1,12}')
-        && request.resource.data.keys().hasOnly(['a', 'le', 'avant']);
+        && libre(d) && request.resource.data.keys().hasOnly(['a', 'le', 'avant']);
       allow delete: if gestion();
     }
     match /fichiers/{d} {

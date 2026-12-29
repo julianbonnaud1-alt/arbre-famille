@@ -49,6 +49,7 @@
   function changements(col, id, av, ap, L) {
     const a = av || {}, b = ap || {}, l = [];
     if (col === "photos") { if ((a.a || "") !== (b.a || "")) l.push(["photo", b.a ? "nouvelle photo" : a.a && !ap ? "ajout annulé" : "photo retirée"]); return l; }
+    if (col === "verrous") { if (!!a.v !== !!b.v) l.push(["fiche", b.v ? "verrouillée" : "déverrouillée"]); return l; }
     if (col === "dates") {
       // valeur vidée : celle de l'arbre de départ revient, s'il y en a une
       const p = depart.P[id] || {}, base = k => k === "g" ? p.g || "effacé" : k === "nn" ? maj((p.n || depart.N[id] || "").replace(/^née /, "")) || "effacé"
